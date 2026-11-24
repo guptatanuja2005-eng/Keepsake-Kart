@@ -7,7 +7,8 @@
 create table public.products (
   id          text primary key,
   name        text not null,
-  price       integer not null check (price >= 0),
+  price       integer check (price is null or price >= 0),   -- Coming soon items may have no price yet
+  status      text not null default 'live' check (status in ('live', 'out', 'soon', 'hidden')),
   category    text not null,
   brand       text not null default 'Hot Wheels',
   description text not null default '',
@@ -68,7 +69,7 @@ alter table public.coupons          enable row level security;
 alter table public.orders           enable row level security;
 alter table public.reviews          enable row level security;
 
-create policy "products are public"      on public.products for select using (active);
+create policy "products are public"      on public.products for select using (active and status <> 'hidden');
 create policy "approved reviews public"  on public.reviews  for select using (approved);
 create policy "anyone can submit review" on public.reviews  for insert with check (approved = false);
 create policy "owner reads own orders"   on public.orders   for select using (auth.uid() = user_id);
@@ -82,6 +83,26 @@ grant select on table public.orders to authenticated;                    -- cust
 -- shipping_options and coupons get no client access; only place_order (below) reads them.
 -- Orders are created through place_order, never by inserting directly.
 -- If a request fails with error 42501 (permission denied), a grant is missing: check grants before policies.
+
+-- Owner (admin) rights: the people listed in public.admins can manage the whole store and see all orders.
+-- After you first log in to the site, add yourself in the SQL editor:  insert into public.admins values ('<your user id from Authentication, Users>');
+create table public.admins (user_id uuid primary key references auth.users (id) on delete cascade);
+alter table public.admins enable row level security;
+revoke all on table public.admins from anon, authenticated;
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+revoke all on function public.is_admin() from public; grant execute on function public.is_admin() to authenticated;
+grant insert, update, delete on table public.products to authenticated;
+grant select, insert, update, delete on table public.shipping_options, public.coupons to authenticated;
+grant update, delete on table public.reviews to authenticated;
+grant update on table public.orders to authenticated;
+create policy "admin manages products"  on public.products         for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admin manages shipping"  on public.shipping_options for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admin manages coupons"   on public.coupons          for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admin manages reviews"   on public.reviews          for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admin reads all orders"  on public.orders           for select to authenticated using (public.is_admin());
+create policy "admin updates orders"    on public.orders           for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Places an order on the server: checks stock, takes prices, shipping and coupons from the database
 -- (never from the browser), reduces stock atomically and saves the order. Returns the order id.
@@ -118,7 +139,7 @@ begin
     q := (it ->> 'qty')::integer;
     if q is null or q < 1 or q > 10 then raise exception 'Invalid quantity'; end if;
 
-    select * into prod from public.products where id = it ->> 'id' and active for update;
+    select * into prod from public.products where id = it ->> 'id' and active and status = 'live' and price is not null for update;
     if not found then raise exception 'Unknown product %', it ->> 'id'; end if;
     if prod.stock_qty < q then raise exception 'Not enough stock for %', prod.name; end if;
 

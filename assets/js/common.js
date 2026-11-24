@@ -32,10 +32,10 @@
     return s ? '<img class="pimg" src="' + K.esc(s) + '" alt="' + K.esc(a) + '" width="800" height="600"' + (eager ? "" : ' loading="lazy"') + ' decoding="async" data-c="' + K.esc(p.color) + '"' + (fb ? ' data-fb="' + K.esc(fb) + '"' : "") + ">" : K.car(p.color, alt === undefined ? p.name : "Model car");
   };
   document.addEventListener("error", function (e) {
-    var t = e.target;
-    if (!t || !t.classList || !t.classList.contains("pimg")) return;
+    var t = e.target; if (!t || !t.getAttribute) return;
     var fb = t.getAttribute("data-fb");
-    if (fb) { t.removeAttribute("data-fb"); t.src = fb; } else t.outerHTML = K.car(t.getAttribute("data-c") || "#C9A45C");
+    if (fb) { t.removeAttribute("data-fb"); t.src = fb; return; }
+    if (t.classList && t.classList.contains("pimg")) t.outerHTML = K.car(t.getAttribute("data-c") || "#C9A45C");
   }, true);
   K.meta = function (title, desc) {
     document.title = title;
@@ -253,6 +253,7 @@
   /* ---- shared UI ---- */
   K.cardAct = function (p) {
     var q = K.cart[p.id] || 0, n = K.esc(p.name);
+    if (p.soon) return '<a class="btn sm" href="about.html?notify=' + encodeURIComponent(p.name) + '#contact">Notify me</a>';
     if (!p.stock) return '<button class="btn sm" type="button" disabled aria-label="' + n + ' is sold out">Sold out</button>';
     if (q > 0) return '<span class="qty cq"><button type="button" data-act="dec" data-id="' + p.id + '" aria-label="Remove one ' + n + '">&minus;</button><span aria-live="polite" aria-label="' + q + ' in cart">' + q + '</span><button type="button" data-act="inc" data-id="' + p.id + '" aria-label="Add one more ' + n + '"' + (q >= K.avail(p) ? ' disabled title="Maximum ' + K.avail(p) + ' per order"' : "") + ">+</button></span>";
     return '<button class="btn sm" type="button" data-act="add" data-id="' + p.id + '" aria-label="Add ' + n + ' to cart">' + (K.isPre(p) ? "Pre-order" : "Add") + "</button>";
@@ -277,9 +278,40 @@
     } catch (e) {}
   };
   K.refreshAcct = function () { var a = K.$("a.acct"), u = K.get("kk_user", null); if (a) a.textContent = u && u.name ? "Hi, " + String(u.name).split(" ")[0] : "Login"; };
-  K.card = function (p) {
-    var low = K.low(p);
-    return '<article class="card' + (p.stock ? "" : " out") + '">' + K.wishBtn(p) + '<a class="ph" href="' + K.pu(p.id) + '" tabindex="-1" aria-hidden="true"><span class="tag' + (p.stock ? (low ? " low" : "") : " out") + '">' + (p.stock ? (low ? "Only " + p.qty + " left" : K.esc(p.cat)) : "Sold out") + "</span>" + K.img(p, "") + '</a><div class="cb"><a class="pn" href="' + K.pu(p.id) + '">' + K.esc(p.name) + '</a><div class="row"><span class="pp">' + K.money(p.price) + '</span><span class="act" data-id="' + p.id + '">' + K.cardAct(p) + "</span></div></div></article>";
+  /* All pictures of a product, in order (real photos take over when config.photos is true). */
+  K.pics = function (p) {
+    if (p.images && p.images.length) return p.images.slice();
+    if (C.photos) return ["assets/img/" + p.id + ".jpg"];
+    return p.art ? [p.art].concat(p.more || []) : [];
+  };
+  /* Move a card's picture slider by one (d = 1 next, -1 previous). */
+  K.slide = function (pw, d) {
+    if (!pw) return;
+    var n = Number(pw.getAttribute("data-n")) || 1; if (n < 2) return;
+    var i = (((Number(pw.getAttribute("data-i")) || 0) + d) % n + n) % n; pw.setAttribute("data-i", String(i));
+    Array.prototype.forEach.call(pw.querySelectorAll(".s"), function (el, k) { el.classList.toggle("on", k === i); });
+    Array.prototype.forEach.call(pw.querySelectorAll(".dots2 i"), function (el, k) { el.classList.toggle("on", k === i); });
+  };
+  /* Automatic slideshow for cards marked data-auto (pauses on hover or focus, and when the visitor asks for less motion). */
+  K.slideshow = { paused: false, timer: null };
+  K.startSlides = function () {
+    if (K.slideshow.timer) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) K.slideshow.paused = true;
+    K.slideshow.timer = setInterval(function () {
+      if (K.slideshow.paused || document.hidden) return;
+      Array.prototype.forEach.call(document.querySelectorAll(".pw[data-auto]"), function (pw) {
+        try { if (pw.matches(":hover") || pw.contains(document.activeElement)) return; } catch (e) {}
+        K.slide(pw, 1);
+      });
+    }, 3500);
+  };
+  K.card = function (p, auto) {
+    var low = K.low(p), pics = K.pics(p), n = pics.length, nm = K.esc(p.name);
+    var fb = C.photos && !(p.images && p.images.length) && p.art ? ' data-fb="' + K.esc(p.art) + '"' : "";
+    var imgs = n ? pics.map(function (u, i) { return '<img class="pimg' + (n > 1 ? " s" + (i ? "" : " on") : "") + '" src="' + K.esc(u) + '" alt="" width="800" height="600"' + (i ? ' loading="lazy"' : "") + ' decoding="async" data-c="' + K.esc(p.color) + '"' + (i ? "" : fb) + ">"; }).join("") : K.car(p.color, p.name);
+    var ctl = n > 1 ? '<button type="button" class="sl sl-p" data-act="slp" aria-label="Previous picture of ' + nm + '">&lsaquo;</button><button type="button" class="sl sl-n" data-act="sln" aria-label="Next picture of ' + nm + '">&rsaquo;</button><span class="dots2" aria-hidden="true">' + pics.map(function (u, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</span>" : "";
+    var tag = p.soon ? "Coming soon" : (p.stock ? (low ? "Only " + p.qty + " left" : K.esc(p.cat)) : "Sold out");
+    return '<article class="card' + (p.stock || p.soon ? "" : " out") + (p.soon ? " soon" : "") + '">' + (p.soon ? "" : K.wishBtn(p)) + '<div class="pw" data-n="' + n + '" data-i="0"' + (auto && n > 1 ? ' data-auto="1"' : "") + '><a class="ph" href="' + K.pu(p.id) + '" tabindex="-1" aria-hidden="true"><span class="tag' + (p.soon ? "" : p.stock ? (low ? " low" : "") : " out") + '">' + tag + "</span>" + imgs + "</a>" + ctl + '</div><div class="cb"><a class="pn" href="' + K.pu(p.id) + '">' + nm + '</a><div class="row"><span class="pp">' + (p.soon ? "Coming soon" : K.money(p.price)) + '</span><span class="act" data-id="' + p.id + '">' + K.cardAct(p) + "</span></div></div></article>";
   };
   K.chrome = function () {
     var pg = document.body.getAttribute("data-page"), esc = K.esc;
@@ -305,6 +337,8 @@
     var a = b.getAttribute("data-act"), id = b.getAttribute("data-id"), r;
     if (a === "add" || a === "inc") { r = K.add(id, 1); if (r === 1 && a === "add") K.toast("Added to cart"); if (r === -1) { var pp = K.byId(id); K.toast(pp && K.avail(pp) < C.maxQty ? "Only " + K.avail(pp) + " available" : "Maximum " + C.maxQty + " per order for this item"); } }
     else if (a === "dec") K.add(id, -1);
+    else if (a === "slp") K.slide(b.closest(".pw"), -1);
+    else if (a === "sln") K.slide(b.closest(".pw"), 1);
     else if (a === "rm") { delete K.cart[id]; K.saveCart(); }
     else if (a === "rmc") { K.set("kk_coupon", ""); document.dispatchEvent(new Event("kk:cart")); }
     else if (a === "wish") K.toggleWish(id);

@@ -20,6 +20,9 @@ No website can be guaranteed unhackable. This page lists what is built in, and w
 7. **Check every order before accepting it.** Totals are worked out in the visitor's browser, so a determined visitor could change them. Compare each WhatsApp order with your own price list.
 8. **Protect payments:** share UPI details only inside the WhatsApp chat the customer started, and tell customers you never ask for OTPs or PINs.
 
+## Admin panel
+`admin.html` is only an editor: it keeps a draft in the visitor's own browser and cannot change the live store, so anyone opening it can do no harm. The live store changes only when someone with push access to the GitHub repository uploads a new `assets/js/store-data.js`, which is why two-factor sign-in and branch protection matter. The page is marked noindex and is not linked from the site. Every value in `store-data.js` is checked when the site loads, so a wrong or hostile value cannot break or attack a page. When the backend is added, admin rights come from the `admins` table and row level security, never from the page.
+
 ## Login
 Login with a mobile number and OTP is a **demo** until SMS is connected: the code is shown on the screen, so it does not protect an account. Accounts live only in the visitor's own browser, so nothing is exposed to other people, but real protection arrives with the backend.
 

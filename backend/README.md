@@ -24,3 +24,6 @@ I cannot test against your live project from here, so you will need to test each
 ## Still needed after that
 - Online payment (for example Razorpay) needs a server function and your gateway account.
 - Order status emails and an admin screen. Supabase's table editor works as a basic admin in the meantime.
+
+## Admin rights (owner)
+`schema.sql` now includes an `admins` table, an `is_admin()` check and rules so that listed admins can manage products (including the Live, Out of stock, Coming soon and Hidden statuses), shipping, coupons and reviews, and see and update all orders. After you first log in to the site, add yourself in the SQL editor: `insert into public.admins values ('<your user id>');` (find the id under Authentication, Users). Once the site is connected, the admin panel will save straight to the database for a logged-in admin instead of downloading a file.

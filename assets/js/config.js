@@ -16,10 +16,6 @@ window.KK_CONFIG = {
   maxQty: 2,
   /* Show an "Only N left" label when a product's qty is this number or lower. */
   lowStock: 3,
-  /* Coupon codes (leave empty to hide the coupon box). Example:
-     { code: "WELCOME10", type: "percent", value: 10, min: 500, max: 200, expires: "2026-12-31", desc: "10% off" }
-     type is "percent" or "flat". Coupons are checked in the browser, so use them for public promo codes and re-check each order when you confirm it on WhatsApp. */
-  coupons: [],
   /* Text in the top bar. */
   notice: "Authentic die-cast collectibles",
   /* Four short selling points on the home page. */
@@ -29,7 +25,7 @@ window.KK_CONFIG = {
     { t: "Order on WhatsApp", d: "We confirm stock and payment with you personally." },
     { t: "Requests welcome", d: "Hunting a casting? Message us and we will try to source it." }
   ],
-  /* Shipping charge (flat Rs. 150). Add more options here if you need them. */
+  /* Fallback shipping charge. The real shipping options are managed in admin.html (assets/js/store-data.js). */
   shipping: [
     { id: "std", label: "Shipping", price: 150 }
   ],

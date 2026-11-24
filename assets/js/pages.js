@@ -3,7 +3,7 @@
   var K = window.KK, C = K.C, P = K.P, $ = K.$, esc = K.esc, app = $("#app"), page = document.body.getAttribute("data-page");
   var pages = {};
   function head(e, t, s) { return '<div class="pghead"><p class="eyebrow">' + e + '</p><h1 class="d">' + t + "</h1>" + (s ? '<p class="lead">' + s + "</p>" : "") + "</div>"; }
-  function grid(l) { return '<div class="grid">' + l.map(K.card).join("") + "</div>"; }
+  function grid(l, auto) { return '<div class="grid">' + l.map(function (p) { return K.card(p, auto); }).join("") + "</div>"; }
   function none(t) { return head("Oops", t) + '<section class="wrap"><a class="btn solid" href="index.html">Back to home</a></section>'; }
   function hasPre() { return Object.keys(K.cart).some(function (id) { return K.isPre(K.byId(id)); }); }
   function preNote() { return hasPre() ? '<p class="fine">Your order includes pre-order items. They ship when stock arrives, and we will confirm timing with you on WhatsApp.</p>' : ""; }
@@ -14,10 +14,11 @@
   }
   function catImg(c, tile) { return "assets/img/banners/" + c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + (tile ? "-tile" : "") + ".jpg"; }
   function hasItems(c) { return P.some(function (p) { return p.cat === c.name; }); }
-  function bannerHead(c) { return '<div class="catban"><img src="' + catImg(c) + '" alt="" width="1200" height="375"><div class="catban-t"><p class="eyebrow"><a href="collections.html">Collections</a> / ' + esc(c.name) + '</p><h1 class="d">' + esc(c.name) + '</h1><p class="lead">' + esc(c.d) + "</p></div></div>"; }
+  function bannerHead(c) { return '<div class="catban"><img src="' + catImg(c) + '" alt="" width="1200" height="375" data-fb="assets/img/banners/default.jpg"><div class="catban-t"><p class="eyebrow"><a href="collections.html">Collections</a> / ' + esc(c.name) + '</p><h1 class="d">' + esc(c.name) + '</h1><p class="lead">' + esc(c.d) + "</p></div></div>"; }
   function soonSection() {
-    var l = K.cats.filter(function (c) { return !hasItems(c); });
-    return l.length ? '<section class="wrap"><p class="eyebrow">On the way</p><h2 class="d sh">Coming Soon</h2><div class="grid3">' + l.map(catTile).join("") + "</div></section>" : "";
+    var sp = P.filter(function (p) { return p.soon; }), l = K.cats.filter(function (c) { return !hasItems(c); });
+    if (!sp.length && !l.length) return "";
+    return '<section class="wrap"><p class="eyebrow">On the way</p><h2 class="d sh">Coming Soon</h2>' + (sp.length ? grid(sp) : "") + (l.length ? '<div class="grid3' + (sp.length ? " mt" : "") + '">' + l.map(catTile).join("") + "</div>" : "") + "</section>";
   }
   function loginBanner() {
     return K.user() ? "" : '<section class="wrap"><div class="cta"><div><h2 class="d">Login or create an account</h2><p>Save your wishlist, check out faster and see your orders. Log in with your mobile number and a one-time code.</p></div><p class="acts"><a class="btn solid" href="account.html#login">Login</a><a class="btn" href="account.html#create">Create account</a></p></div></section>';
@@ -56,7 +57,7 @@
   function catTile(c) {
     var items = P.filter(function (p) { return p.cat === c.name; }), n = items.length;
     var lead = items.filter(function (p) { return p.stock; })[0] || items[0];
-    var pic = lead ? K.img(lead, "") : '<img src="' + catImg(c, 1) + '" alt="" width="600" height="450" loading="lazy">';
+    var pic = lead ? K.img(lead, "") : '<img src="' + catImg(c, 1) + '" alt="" width="600" height="450" loading="lazy" data-fb="assets/img/banners/default-tile.jpg">';
     return '<a class="col cat' + (n ? "" : " soon") + '" href="' + K.cu(c.name) + '"><span class="cpic' + (n ? " photo" : "") + '">' + pic + (n ? "" : '<span class="tag">Coming soon</span>') + '</span><span class="cbody"><span class="ct">' + (n ? n + (n === 1 ? " item" : " items") : "Coming soon") + '</span><span class="n d">' + esc(c.name) + '</span><span class="s">' + esc(c.d) + '</span></span><span class="go" aria-hidden="true">&rarr;</span></a>';
   }
   function postTile(x, big) {
@@ -74,7 +75,7 @@
       S.map(function (s, i) { return '<div class="slide" role="group" aria-label="Banner ' + (i + 1) + ' of ' + S.length + '"' + (i ? " hidden" : "") + '><div><p class="eyebrow">' + s.e + '</p><h2 class="hh d">' + s.h + '</h2><p class="lead">' + s.t + '</p><a class="btn solid" href="' + s.l + '">' + s.b + '</a></div><div class="heroart"><img src="' + s.i + '" alt="' + esc(s.a) + '" width="1200" height="800"' + (i ? ' loading="lazy"' : "") + "></div></div>"; }).join("") +
       '<div class="dots"><button type="button" id="pv" aria-label="Previous banner">&lsaquo;</button><button type="button" id="ps" aria-label="Pause banner rotation">Pause</button><button type="button" id="nx" aria-label="Next banner">&rsaquo;</button><span id="dt" aria-live="off">1 / ' + S.length + '</span></div></section>' +
       loginBanner() + brandStrip() + rowSection("Recently viewed", K.recent(null, 4)) + '<section class="wrap"><p class="eyebrow">Shop by</p><h2 class="d sh">Featured Collections</h2><div class="grid3">' + K.cats.filter(hasItems).slice(0, 4).map(catTile).join("") + '</div><p><a class="btn" href="collections.html">All collections</a></p></section>' +
-      '<section class="wrap" id="arrivals"><p class="eyebrow">Just landed</p><h2 class="d sh">New Arrivals</h2>' + grid(inStockFirst(P).slice(0, 8)) + '<p><a class="btn" href="search.html">View all products</a></p></section>' +
+      '<section class="wrap" id="arrivals"><p class="eyebrow">Just landed</p><h2 class="d sh">New Arrivals</h2><p><button class="btn sm" id="sps" type="button" aria-pressed="false">Pause slideshow</button></p>' + grid(inStockFirst(P.filter(function (p) { return !p.soon; })).slice(0, 8), true) + '<p><a class="btn" href="search.html">View all products</a></p></section>' +
       soonSection() + '<section class="wrap feats">' + C.highlights.map(function (h) { return '<div><h3 class="d">' + esc(h.t) + "</h3><p>" + esc(h.d) + "</p></div>"; }).join("") + "</section>" +
       (K.posts.length ? '<section class="wrap"><p class="eyebrow">Journal</p><h2 class="d sh">From the Blog</h2><div class="grid3">' + K.posts.slice(0, 3).map(function (x) { return postTile(x); }).join("") + "</div></section>" : "") +
       '<section class="wrap"><div class="cta"><div><h2 class="d">Hunting a specific casting?</h2><p>Tell us what you are after and we will try to source it.</p></div><a class="btn solid" href="' + wa + '"' + (C.whatsapp ? ' rel="noopener noreferrer"' : "") + ">" + (C.whatsapp ? "Message us on WhatsApp" : "Contact us") + "</a></div></section>";
@@ -89,6 +90,10 @@
     hero.addEventListener("mouseenter", stop); hero.addEventListener("mouseleave", play);
     hero.addEventListener("focusin", stop); hero.addEventListener("focusout", play);
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paused = true; $("#ps").textContent = "Play"; $("#ps").setAttribute("aria-label", "Resume banner rotation"); } else play();
+    K.startSlides();
+    var sps = $("#sps");
+    function syncSps() { sps.textContent = K.slideshow.paused ? "Play slideshow" : "Pause slideshow"; sps.setAttribute("aria-pressed", String(K.slideshow.paused)); }
+    sps.addEventListener("click", function () { K.slideshow.paused = !K.slideshow.paused; syncSps(); }); syncSps();
     K.ld({ "@context": "https://schema.org", "@type": "Organization", name: C.store, url: K.abs("") || undefined });
   };
 
@@ -110,16 +115,16 @@
     var p = K.byId(K.qs.get("id") || "");
     if (!p) { K.meta("Product not found - " + C.store, "This product does not exist."); app.innerHTML = none("Product not found"); return; }
     K.seen(p.id);
-    K.meta(p.name + " - " + C.store, p.desc + " " + K.money(p.price) + (p.stock ? " - in stock." : " - currently sold out."));
+    K.meta(p.name + " - " + C.store, p.desc + " " + (p.soon ? "Coming soon." : K.money(p.price) + (p.stock ? " - in stock." : " - currently sold out.")));
     var auto = !(p.images && p.images.length);
-    var imgs = !auto ? p.images.slice() : (C.photos ? ["assets/img/" + p.id + ".jpg"] : (p.art ? [p.art] : []));
+    var imgs = !auto ? p.images.slice() : (C.photos ? ["assets/img/" + p.id + ".jpg"] : (p.art ? [p.art].concat(p.more || []) : []));
     var rv = K.reviewsFor(p.id), avg = rv.length ? rv.reduce(function (n, r) { return n + r.rating; }, 0) / rv.length : 0;
-    var stk = p.stock ? (K.low(p) ? "Only " + p.qty + " left" : (K.isPre(p) ? "Open for pre-order" : "In stock")) : "Sold out", dis = p.stock ? "" : " disabled";
+    var stk = p.soon ? "Coming soon" : p.stock ? (K.low(p) ? "Only " + p.qty + " left" : (K.isPre(p) ? "Open for pre-order" : "In stock")) : "Sold out", dis = p.stock ? "" : " disabled";
     var gal = imgs.length ? '<button class="zoom" id="zm" type="button" aria-label="Enlarge photo"><img class="pimg" id="mainimg" src="' + esc(imgs[0]) + '" alt="' + esc(p.name + (imgs[0] === p.art ? " (illustrative image)" : "")) + '" width="800" height="600" data-c="' + esc(p.color) + '"' + (C.photos && auto && p.art ? ' data-fb="' + esc(p.art) + '"' : "") + '></button><div class="thumbs" id="thb"></div>' : K.car(p.color, p.name);
     var revs = rv.length ? rv.map(function (r) { return '<div class="rev"><div>' + K.stars(r.rating) + " <b>" + esc(r.name) + '</b> <span class="fine">' + K.date(r.date) + "</span></div><p>" + esc(r.text) + "</p></div>"; }).join("") : '<p class="empty">No reviews yet. Bought this? <a href="about.html?review=' + encodeURIComponent(p.id) + '#contact">Share your review</a>.</p>';
-    app.innerHTML = '<section class="wrap pd"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> / <a href="' + K.cu(p.cat) + '">' + esc(p.cat) + '</a> / <span aria-current="page">' + esc(p.name) + '</span></nav><div class="gal">' + gal + '</div>' + (imgs[0] && imgs[0] === p.art ? '<p class="fine cap">Illustrative image only. The actual product is a 1:64 die-cast model. A product photo is coming soon.</p>' : "") + '</div><div class="info buybox"><p class="eyebrow">' + esc(p.brand) + " &middot; " + esc(p.cat) + '</p><h1 class="d">' + esc(p.name) + "</h1>" + (rv.length ? '<p class="rate">' + K.stars(avg) + ' <a href="#reviews">' + avg.toFixed(1) + " (" + rv.length + ")</a></p>" : "") + '<p class="pp big">' + K.money(p.price) + '</p><p class="stk ' + (p.stock ? (K.low(p) ? "low" : "in") : "no") + '">' + stk + "</p><p>" + esc(p.desc) + '</p><div class="buy"><label class="sr" for="pq">Quantity</label><div class="qty q2"><button type="button" id="qd" aria-label="Decrease quantity"' + dis + '>&minus;</button><input id="pq" type="number" min="1" max="' + Math.max(1, K.avail(p)) + '" value="1"' + dis + '><button type="button" id="qu" aria-label="Increase quantity"' + dis + '>+</button></div><button id="addq" class="btn solid" type="button"' + dis + ">" + (p.stock ? (K.isPre(p) ? "Pre-order now" : "Add to cart") : "Sold out") + '</button></div><p class="acts"><button id="buyn" class="btn" type="button"' + dis + ">Buy now</button>" + K.wishBtn(p, true) + '</p><p class="fine">Up to ' + K.avail(p) + ' per order. <a href="policies.html">Shipping, payment &amp; returns</a></p>' + (p.stock ? "" : '<p class="fine">Want it back in stock? <a href="about.html#contact">Message us</a>.</p>') + '</div></section><section class="wrap" id="details"><h2 class="d sh">Details</h2><dl class="dl"><dt>Brand</dt><dd>' + esc(p.brand) + "</dd><dt>Category</dt><dd>" + esc(p.cat) + "</dd><dt>Availability</dt><dd>" + stk + "</dd><dt>Product code</dt><dd>" + esc(p.id) + '</dd></dl></section><section class="wrap" id="reviews"><h2 class="d sh">Reviews</h2>' + revs + "</section>" +
+    app.innerHTML = '<section class="wrap pd"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> / <a href="' + K.cu(p.cat) + '">' + esc(p.cat) + '</a> / <span aria-current="page">' + esc(p.name) + '</span></nav><div class="gal">' + gal + '</div>' + (imgs[0] && imgs[0] === p.art ? '<p class="fine cap">Illustrative image only. The actual product is a 1:64 die-cast model. A product photo is coming soon.</p>' : "") + '</div><div class="info buybox"><p class="eyebrow">' + esc(p.brand) + " &middot; " + esc(p.cat) + '</p><h1 class="d">' + esc(p.name) + "</h1>" + (rv.length ? '<p class="rate">' + K.stars(avg) + ' <a href="#reviews">' + avg.toFixed(1) + " (" + rv.length + ")</a></p>" : "") + '<p class="pp big">' + (p.soon ? "Coming soon" : K.money(p.price)) + '</p><p class="stk ' + (p.soon ? "low" : p.stock ? (K.low(p) ? "low" : "in") : "no") + '">' + stk + "</p><p>" + esc(p.desc) + '</p>' + (p.soon ? '<p class="acts"><a class="btn solid" href="about.html?notify=' + encodeURIComponent(p.name) + '#contact">Notify me</a></p><p class="fine">Not available to order yet.</p>' : '<div class="buy"><label class="sr" for="pq">Quantity</label><div class="qty q2"><button type="button" id="qd" aria-label="Decrease quantity"' + dis + '>&minus;</button><input id="pq" type="number" min="1" max="' + Math.max(1, K.avail(p)) + '" value="1"' + dis + '><button type="button" id="qu" aria-label="Increase quantity"' + dis + '>+</button></div><button id="addq" class="btn solid" type="button"' + dis + ">" + (p.stock ? (K.isPre(p) ? "Pre-order now" : "Add to cart") : "Sold out") + '</button></div><p class="acts"><button id="buyn" class="btn" type="button"' + dis + ">Buy now</button>" + K.wishBtn(p, true) + '</p><p class="fine">Up to ' + K.avail(p) + ' per order. <a href="policies.html">Shipping, payment &amp; returns</a></p>' + (p.stock ? "" : '<p class="fine">Want it back in stock? <a href="about.html#contact">Message us</a>.</p>')) + '</div></section><section class="wrap" id="details"><h2 class="d sh">Details</h2><dl class="dl"><dt>Brand</dt><dd>' + esc(p.brand) + "</dd><dt>Category</dt><dd>" + esc(p.cat) + "</dd><dt>Availability</dt><dd>" + stk + "</dd><dt>Product code</dt><dd>" + esc(p.id) + '</dd></dl></section><section class="wrap" id="reviews"><h2 class="d sh">Reviews</h2>' + revs + "</section>" +
       rowSection("You may also like", K.reco([p], 4, [p.id])) + rowSection("Recently viewed", K.recent(p.id, 4)) +
-      '<div class="mbar"><span class="pp">' + K.money(p.price) + '</span><button id="addm" class="btn solid" type="button"' + dis + ">" + (p.stock ? (K.isPre(p) ? "Pre-order now" : "Add to cart") : "Sold out") + "</button></div>";
+      (p.soon ? "" : '<div class="mbar"><span class="pp">' + K.money(p.price) + '</span><button id="addm" class="btn solid" type="button"' + dis + ">" + (p.stock ? (K.isPre(p) ? "Pre-order now" : "Add to cart") : "Sold out") + "</button></div>");
     function add() {
       var q = Math.floor(Number($("#pq").value));
       if (!(q >= 1)) { K.toast("Enter a quantity of 1 or more"); return false; }
@@ -130,11 +135,13 @@
       return true;
     }
     function step(d) { var el = $("#pq"), v = Math.floor(Number(el.value)) || 1; el.value = Math.max(1, Math.min(K.avail(p), v + d)); }
-    $("#addq").addEventListener("click", add);
-    $("#addm").addEventListener("click", add);
-    $("#buyn").addEventListener("click", function () { if (add()) window.location.href = "checkout.html"; });
-    $("#qd").addEventListener("click", function () { step(-1); });
-    $("#qu").addEventListener("click", function () { step(1); });
+    if (!p.soon) {
+      $("#addq").addEventListener("click", add);
+      $("#addm").addEventListener("click", add);
+      $("#buyn").addEventListener("click", function () { if (add()) window.location.href = "checkout.html"; });
+      $("#qd").addEventListener("click", function () { step(-1); });
+      $("#qu").addEventListener("click", function () { step(1); });
+    }
     function thumbs() {
       var t = $("#thb"); if (!t) return;
       t.innerHTML = imgs.length > 1 ? imgs.map(function (u, k) { return '<button type="button" class="thb" data-src="' + esc(u) + '" aria-label="Show photo ' + (k + 1) + " of " + imgs.length + '"><img src="' + esc(u) + '" alt="" width="64" height="64"></button>'; }).join("") : "";
@@ -152,7 +159,7 @@
       var z = e.target.closest ? e.target.closest("#zm") : null;
       if (z && m && m.tagName === "IMG") lightbox(m.src, p.name, z);
     });
-    if (K.abs("")) {
+    if (K.abs("") && !p.soon) {
       var ld = { "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.desc, sku: p.id, brand: { "@type": "Brand", name: p.brand }, offers: { "@type": "Offer", url: K.abs(K.pu(p.id)), priceCurrency: "INR", price: p.price, availability: "https://schema.org/" + (p.stock ? "InStock" : "OutOfStock") } };
       if (rv.length) ld.aggregateRating = { "@type": "AggregateRating", ratingValue: avg.toFixed(1), reviewCount: rv.length };
       K.ld(ld);
