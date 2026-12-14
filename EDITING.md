@@ -16,7 +16,7 @@ Open `admin.html` on your site (it is not linked anywhere; bookmark it). You can
 - **Order check:** paste a WhatsApp order to recalculate it with your current prices, shipping and coupons, and spot altered totals or items that are out of stock.
 - **Publish:** shows what you changed and downloads the new `store-data.js`.
 
-**Important: changes are a draft in your browser until you publish them.** Download `store-data.js`, replace `assets/js/store-data.js` in your GitHub repository, commit and push. The live site updates within a minute or two. Pictures must be uploaded to the repository too (`assets/img/products/`). Only people who can push to the repository can change the live store, which is what keeps it safe. An admin that saves changes instantly for customers needs the backend (see `backend/README.md`).
+**Important: changes are a draft in your browser until you publish them.** Download `store-data.js`, replace `assets/js/store-data.js` in your GitHub repository, commit and push. The live site updates within a minute or two. Pictures must be uploaded to the repository too (`assets/img/products/`). Only people who can push to the repository can change the live store, which is what keeps it safe. An admin that saves changes instantly for customers needs the server (see `server/README.md`).
 
 ## Pictures
 - Each product can have up to 6 pictures; the first is the main picture. Cards slide through the pictures (automatically on the home page New Arrivals row, with arrows elsewhere). Today every product has 3: the main picture plus a front and a rear close-up cropped from it.

@@ -16,7 +16,7 @@ No website can be guaranteed unhackable. This page lists what is built in, and w
 3. **Turn on secret scanning and Dependabot alerts** in the repository's Security settings.
 4. **GitHub Pages:** tick *Enforce HTTPS*.
 5. **Custom domain:** use two-factor and a transfer lock at the registrar, and turn on DNSSEC. A free Cloudflare account in front of the site adds security headers (such as HSTS and frame blocking), bot protection and a firewall.
-6. **Never put passwords or private keys in the repository.** A Supabase *publishable* key (`sb_publishable_...`) is public by design, but the *secret* key (`sb_secret_...`) and any old `service_role` key must never be shared or committed.
+6. **Never put passwords or private keys in the repository.** The MongoDB connection string, the `JWT_SECRET` and any SMS keys belong only in your server host's environment settings. Never send them to anyone.
 7. **Check every order before accepting it.** Totals are worked out in the visitor's browser, so a determined visitor could change them. Compare each WhatsApp order with your own price list.
 8. **Protect payments:** share UPI details only inside the WhatsApp chat the customer started, and tell customers you never ask for OTPs or PINs.
 
@@ -30,4 +30,4 @@ Login with a mobile number and OTP is a **demo** until SMS is connected: the cod
 GitHub Pages cannot send HTTP security headers, so a few protections (such as frame blocking) are done inside the page. Cloudflare closes that gap.
 
 ## When the backend is added
-The server must re-check prices, stock and coupons itself (the draft `backend/schema.sql` does this in `place_order`), use row level security, limit request rates, and take payments only through a payment gateway.
+The server in `server/` re-checks prices, stock, shipping and coupons itself and ignores any amount the browser sends, stores login codes only as hashes, limits how often codes can be asked for and guessed, accepts calls only from your website's address, checks owner rights on every request and never shows internal errors. Keep the database user to the `readWrite` role on the one database, and use a strong password.

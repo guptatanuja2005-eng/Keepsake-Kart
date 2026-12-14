@@ -1,0 +1,17 @@
+{
+  "name": "keepsake-kart-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API for the Keepsake Kart store: orders, stock, login and admin, backed by MongoDB.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "seed": "node src/seed.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "mongodb": "^7.10.0"
+  }
+}
